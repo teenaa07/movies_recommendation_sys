@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieFlix - AI Movie Recommender</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Splash Screen Intro -->
+    <div id="splash-screen" class="splash-screen">
+        <h1 class="splash-logo">MOVIEFLIX</h1>
+    </div>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <h1 class="logo" style="cursor: pointer;" onclick="goHome()">MOVIEFLIX</h1>
+            <ul class="nav-links">
+                <li><a href="#" onclick="goHome()" class="active">HOME</a></li>
+                <li><a href="#" onclick="scrollToTrending(event)">TRENDING</a></li>
+                <li><a href="#" onclick="handleCategory('Action')">ACTION</a></li>
+                <li><a href="#" onclick="handleCategory('Drama')">DRAMA</a></li>
+                <li><a href="#" onclick="showMyListOnly()">MY LIST</a></li>
+            </ul>
+        </div>
+        
+        <div class="nav-right">
+            <div class="search-container">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search movies, cast, genres">
+                <button class="search-btn"><i class="fas fa-search"></i></button>
+            </div>
+            <button class="btn btn-primary btn-signin" onclick="openAuthModal()">Sign In</button>
+        </div>
+    </nav>
+
+    <!-- Header / Hero Section -->
+    <header class="hero" id="hero-section">
+        <div class="hero-bg-overlay"></div>
+        <div class="hero-content">
+            <div class="featured-badge">🔥 FEATURED</div>
+            <h1 class="hero-title" id="hero-title">THE DARK KNIGHT</h1>
+            <div class="hero-meta">
+                <span id="hero-year">2008</span> 
+                <span class="rating">⭐ <span id="hero-rating">9.0</span></span> 
+                <span id="hero-genres">Action • Crime • Drama</span>
+            </div>
+            <p class="hero-description" id="hero-overview">
+                Batman faces the Joker, a criminal mastermind who wants to plunge Gotham City into anarchy and chaos.
+            </p>
+            <div class="hero-buttons">
+                <button class="btn btn-primary" id="hero-play-btn">
+                    <i class="fas fa-play"></i> Play Now
+                </button>
+                <button class="btn btn-secondary" onclick="openHeroModal()">
+                    <i class="far fa-clock"></i> More Info
+                </button>
+                <button class="btn btn-secondary" id="hero-list-btn">
+                    <i class="fas fa-plus"></i> My List
+                </button>
+            </div>
+        </div>
+        <div class="scroll-explore">
+            <p>SCROLL TO EXPLORE</p>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+    </header>
+
+    <div class="container placeholder-loader" id="loader" style="display: none;">
+        <div class="spinner"></div>
+        <p>Loading AI Recommendations...</p>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+        <!-- Search Results Section (Full Grid) -->
+        <section class="movie-section" id="search-results-section" style="display: none; padding-top: 50px;">
+            <h2 class="section-title">Search Results</h2>
+            <div class="movie-grid" id="search-results"></div>
+        </section>
+
+        <!-- Recommended Section -->
+        <section class="movie-section" id="recommendations-section" style="display: none;">
+            <h2 class="section-title">Recommended based on "<span id="recommended-query"></span>"</h2>
+            <div class="movie-row-container">
+                <button class="slider-btn slider-left"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="recommended-movies"></div>
+                <button class="slider-btn slider-right"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+        <!-- My List Section -->
+        <section class="movie-section" id="my-list-section" style="display: none;">
+            <h2 class="section-title">My List</h2>
+            <div class="movie-row-container">
+                <button class="slider-btn slider-left"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="list-movies"></div>
+                <button class="slider-btn slider-right"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+        <!-- Trending Section -->
+        <section class="movie-section" id="trending">
+            <h2 class="section-title">Explore Movies</h2>
+            <div class="movie-row-container">
+                <button class="slider-btn slider-left"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="trending-movies"></div>
+                <button class="slider-btn slider-right"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Movie Modal for Details -->
+    <div id="movieModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <div class="modal-body" id="modal-details">
+                <!-- Inner injected dynamically -->
+            </div>
+            <div class="modal-recommendations">
+                <h3>Similar Movies</h3>
+                <div class="movie-row" id="modal-similar-movies">
+                    <p>Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- YouTube Trailer Modal -->
+    <div id="trailerModal" class="modal">
+        <div class="modal-content trailer-modal">
+            <span class="close-btn trailer-close">&times;</span>
+            <div class="video-container" id="trailer-container"></div>
+        </div>
+    </div>
+
+    <!-- Authentication Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content auth-modal-content">
+            <span class="close-btn auth-close">&times;</span>
+            <div class="auth-container">
+                <h2 id="auth-title">Sign In</h2>
+                <form id="auth-form" onsubmit="handleAuth(event)">
+                    <div class="input-group" id="name-group" style="display: none;">
+                        <input type="text" id="auth-name" placeholder="Full Name">
+                    </div>
+                    <div class="input-group">
+                        <input type="email" id="auth-email" placeholder="Email or phone number" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="auth-password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-auth" id="auth-submit-btn">Sign In</button>
+                    
+                    <div class="auth-helper">
+                        <label><input type="checkbox" checked> Remember me</label>
+                        <a href="#">Need help?</a>
+                    </div>
+                </form>
+                <div class="auth-footer">
+                    <p id="auth-toggle-text">New to MovieFlix? <a href="#" onclick="toggleAuthMode()">Sign up now.</a></p>
+                    <p class="auth-captcha">This page is protected by Google reCAPTCHA to ensure you're not a bot.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 MovieFlix AI Recommender.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
